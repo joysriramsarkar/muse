@@ -72,7 +72,7 @@ async function boardRemove(id, key = ROOM_KEY) {
 // একটা বার্তার reaction একবারই হবে — তার জন্য lock (scope = ঘরের slug, মূল ঘরে "")
 async function claimReaction(id, scope = "") {
   const lockKey = scope ? `muse:react:${scope}:${id}` : `muse:react:${id}`;
-  const r = await kv(["SET", lockKey, "1", "NX", "EX", 180]);
+  const r = await kv(["SET", lockKey, "1", "NX", "EX", 2592000]);
   return r === "OK";
 }
 
@@ -83,8 +83,15 @@ async function kvIncrDaily(key) {
   return Number(n) || 0;
 }
 
+async function releaseReaction(id, scope = "") {
+  const lockKey = scope ? `muse:react:${scope}:${id}` : `muse:react:${id}`;
+  try {
+    await kv(["DEL", lockKey]);
+  } catch { /* lock ছাড়তে না পারলেও এগিয়ে যাও */ }
+}
+
 async function kvGet(key) {
   return kv(["GET", key]);
 }
 
-module.exports = { kvConfig, kv, boardList, boardAdd, boardRemove, claimReaction, newId, ROOM_KEY, boardKey, kvIncrDaily, kvGet };
+module.exports = { kvConfig, kv, boardList, boardAdd, boardRemove, claimReaction, releaseReaction, newId, ROOM_KEY, boardKey, kvIncrDaily, kvGet };
